@@ -1448,12 +1448,10 @@ fetch('county_data.json').then(r => r.json()).then(countyData => {
 // ============================================================
 const senateDistrictLayer = L.layerGroup();
 const assemblyDistrictLayer = L.layerGroup();
-const districtLayers = { Senate: {}, Assembly: {} };
 const DISTRICT_STYLE = {
   Senate:   { color: '#222', weight: 2, fillOpacity: 0, dashArray: null },
   Assembly: { color: '#0077aa', weight: 1.5, fillOpacity: 0, dashArray: '5,4' }
 };
-let highlightedDistrict = null;
 const byRightFacilityNames = new Set(VERIFIED_BY_RIGHT_DATA.map(e => e.facility));
 
 function pointInRing(lng, lat, ring) {
@@ -1507,41 +1505,8 @@ function buildDistrictLayer(kind, geo, members, target) {
       const inside = facilities.filter(f => pointInGeometry(f.lng, f.lat, feat.geometry));
       layer.bindPopup(districtPopupHtml(kind, num, members[num], inside), { maxWidth: 320 });
       layer.bindTooltip(`${kind} District ${num}`, { sticky: true });
-      districtLayers[kind][num] = layer;
     }
   }).addTo(target);
-}
-
-function clearDistrictHighlight() {
-  if (!highlightedDistrict) return;
-  highlightedDistrict.layer.setStyle(DISTRICT_STYLE[highlightedDistrict.kind]);
-  highlightedDistrict = null;
-}
-
-function goToDistrict(kind, num) {
-  clearDistrictHighlight();
-  if (!num) return;
-  const layer = districtLayers[kind][num];
-  if (!layer) return;
-  const chk = document.getElementById(kind === 'Senate' ? 'chk-senate' : 'chk-assembly');
-  if (!chk.checked) { chk.checked = true; chk.dispatchEvent(new Event('change')); }
-  layer.setStyle({ weight: 4, fillColor: DISTRICT_STYLE[kind].color, fillOpacity: 0.08 });
-  layer.bringToFront();
-  highlightedDistrict = { kind, layer };
-  map.fitBounds(layer.getBounds(), { padding: [20, 20] });
-  layer.openPopup(layer.getBounds().getCenter());
-}
-
-function fillDistrictSelect(selectId, kind, members) {
-  const sel = document.getElementById(selectId);
-  Object.keys(districtLayers[kind]).sort((a, b) => a - b).forEach(num => {
-    const m = members[num];
-    const who = !m ? '' : m.vacant ? ' - vacant' : ` - ${m.lastName} (${partyAbbrev(m.party)})`;
-    const opt = document.createElement('option');
-    opt.value = num;
-    opt.textContent = `${kind === 'Senate' ? 'SD' : 'AD'} ${num}${who}`;
-    sel.appendChild(opt);
-  });
 }
 
 Promise.all([
@@ -1552,8 +1517,6 @@ Promise.all([
 ]).then(([senateGeo, assemblyGeo, senateMembers, assemblyMembers]) => {
   buildDistrictLayer('Senate', senateGeo, senateMembers, senateDistrictLayer);
   buildDistrictLayer('Assembly', assemblyGeo, assemblyMembers, assemblyDistrictLayer);
-  fillDistrictSelect('sel-senate', 'Senate', senateMembers);
-  fillDistrictSelect('sel-assembly', 'Assembly', assemblyMembers);
 });
 
 // ============================================================
@@ -1618,10 +1581,9 @@ layerPanel.onAdd = function () {
     <div class="lp-group">
       <label class="lp-group-header">Legislative Districts</label>
       <div class="lp-sub">
-        <label><input type="checkbox" id="chk-senate"> State Senate districts</label>
-        <select id="sel-senate"><option value="">Go to a Senate district...</option></select>
-        <label><input type="checkbox" id="chk-assembly"> State Assembly districts</label>
-        <select id="sel-assembly"><option value="">Go to an Assembly district...</option></select>
+        <label><input type="radio" name="districts" value="none" checked> None</label>
+        <label><input type="radio" name="districts" value="senate"> State Senate</label>
+        <label><input type="radio" name="districts" value="assembly"> State Assembly</label>
         <div style="color:#666;">Members sworn in Dec. 7, 2026.</div>
       </div>
     </div>
@@ -1639,24 +1601,15 @@ wireCheckbox('chk-planned', plannedLayer, false);
 wireCheckbox('chk-radius-facility-h', halfMileLayer, false);
 wireCheckbox('chk-byright', byRightHalfMileLayer, false);
 wireCheckbox('chk-vetchoropleth', vetChoroplethLayer, false);
-wireCheckbox('chk-senate', senateDistrictLayer, false);
-wireCheckbox('chk-assembly', assemblyDistrictLayer, false);
-
-document.getElementById('sel-senate').addEventListener('change', e => {
-  document.getElementById('sel-assembly').value = '';
-  goToDistrict('Senate', e.target.value);
-});
-document.getElementById('sel-assembly').addEventListener('change', e => {
-  document.getElementById('sel-senate').value = '';
-  goToDistrict('Assembly', e.target.value);
-});
-['chk-senate', 'chk-assembly'].forEach(id => {
-  document.getElementById(id).addEventListener('change', e => {
-    if (e.target.checked) return;
-    const kind = id === 'chk-senate' ? 'Senate' : 'Assembly';
-    if (highlightedDistrict && highlightedDistrict.kind === kind) clearDistrictHighlight();
-    document.getElementById(id === 'chk-senate' ? 'sel-senate' : 'sel-assembly').value = '';
-  });
+// Only one set of district lines at a time.
+function showDistricts(which) {
+  map.removeLayer(senateDistrictLayer);
+  map.removeLayer(assemblyDistrictLayer);
+  if (which === 'senate') senateDistrictLayer.addTo(map);
+  if (which === 'assembly') assemblyDistrictLayer.addTo(map);
+}
+document.querySelectorAll('input[name="districts"]').forEach(radio => {
+  radio.addEventListener('change', () => { if (radio.checked) showDistricts(radio.value); });
 });
 
 // Group master checkboxes toggle all children
@@ -1725,16 +1678,14 @@ document.getElementById('reset-view-btn').addEventListener('click', () => {
     'chk-vamc': true, 'chk-cboc': false, 'chk-vetcenter': false,
     'chk-alltransit': false, 'chk-planned': false,
     'chk-radius-facility-h': false,
-    'chk-byright': false, 'chk-vetchoropleth': false,
-    'chk-senate': false, 'chk-assembly': false
+    'chk-byright': false, 'chk-vetchoropleth': false
   };
-  clearDistrictHighlight();
-  document.getElementById('sel-senate').value = '';
-  document.getElementById('sel-assembly').value = '';
   Object.entries(defaults).forEach(([id, val]) => {
     const el = document.getElementById(id);
     if (el.checked !== val) { el.checked = val; el.dispatchEvent(new Event('change')); }
   });
+  const noDistricts = document.querySelector('input[name="districts"][value="none"]');
+  if (!noDistricts.checked) { noDistricts.checked = true; noDistricts.dispatchEvent(new Event('change')); }
   const threeStopsRadio = document.querySelector('input[name="byright-stops"][value="3"]');
   if (!threeStopsRadio.checked) { threeStopsRadio.checked = true; threeStopsRadio.dispatchEvent(new Event('change')); }
 });
@@ -1826,8 +1777,9 @@ legend.onAdd = function () {
       actual streets, freeways, and other boundary lines. Areas offshore are trimmed to the
       coast. Members are the ones sworn in on Dec. 7, 2026, taken from the official senate.ca.gov and
       assembly.ca.gov rosters on Dec. 11, 2026. Assembly District 32 was listed as vacant.
-      Pick a district from the list to zoom to it. Its popup names the member and lists every
-      VA facility on this map that falls inside it.
+      Choose Senate or Assembly to show one set of lines at a time. Click inside a district
+      for its popup, which names the member and lists every VA facility on this map that
+      falls inside it.
     </div>
   `;
   const toggle = div.querySelector('#legend-toggle');
