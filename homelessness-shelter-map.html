@@ -178,6 +178,7 @@ function legislatorBlock(kind, num) {
   const members = kind === 'Senate' ? senateMembers : assemblyMembers;
   const m = members[String(num)];
   if (!m) return '';
+  if (m.vacant) return `<div class="popup-row" style="margin:4px 0; padding:6px 8px; background:#f5f3fa;"><strong>Seat currently vacant</strong></div>`;
   const partyAbbrev = m.party && m.party.startsWith('Dem') ? 'D' : (m.party && m.party.startsWith('Rep') ? 'R' : m.party);
   const title = kind === 'Senate' ? 'Senator' : 'Assemblymember';
   const contact = m.phone
@@ -485,9 +486,9 @@ legend.onAdd = function () {
       every county it overlaps (by share of district area) and that county's threshold status:
       "likely exempt," "likely subject to the by-right mandate," or "mixed" when a district
       spans jurisdictions on both sides of the line. Each popup also names the current
-      officeholder (2025-26 session: Senate seats from the Oct. 2024 CA State Geoportal
-      membership dataset, Assembly seats from the 2024-26 dataset), with party and a link to
-      their official district website.
+      officeholder for the 2027-28 session (members sworn in Dec. 7, 2026, taken from the
+      official senate.ca.gov and assembly.ca.gov rosters on Dec. 11, 2026), with party and a
+      link to their official page. Assembly District 32 was listed as vacant.
       <br><br>
       <a class="popup-link" href="va-shelter-map.html">See Map 2: VA Facilities and Veteran Shelter By-Right Siting</a>
     </div>

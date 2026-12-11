@@ -35,6 +35,7 @@
   .lp-group-header { display: block; font-weight: bold; cursor: pointer; margin-bottom: 3px; }
   .lp-sub { margin-left: 16px; }
   .lp-sub label { display: block; font-weight: normal; cursor: pointer; margin: 2px 0; }
+  .lp-sub select { width: 100%; margin: 2px 0 6px 0; font: inherit; font-size: 12px; }
   #search-box { width: 100%; box-sizing: border-box; padding: 3px 5px; font-size: 12px; border: 1px solid #999; margin-top: 2px; }
   #search-go { margin-top: 4px; font-size: 12px; padding: 2px 8px; border: 1px solid #999; background: #e8e8e8; cursor: pointer; }
   #search-go:hover { background: #ddd; }
@@ -152,7 +153,6 @@ const facilities = [
   { name: "Fresno Vet Center", category: "Vet Center", county: "Fresno", sb79County: false, lat: 36.811494, lng: -119.7639135, address: "1320 East Shaw Avenue, Fresno, CA 93710", url: "https://www.va.gov/find-locations/", note: "Readjustment counseling. [coords/address verified against VA Facilities API]" },
   { name: "Antelope Valley Vet Center", category: "Vet Center", county: "Los Angeles", sb79County: true, lat: 34.590222, lng: -118.1442015, address: "38925 Trade Center Drive, Palmdale, CA 93551", url: "https://www.va.gov/find-locations/", note: "LA County qualifies for SB 79, but no fixed rail near Palmdale. [coords/address verified against VA Facilities API]" },
   { name: "Chatsworth Vet Center", category: "Vet Center", county: "Los Angeles", sb79County: true, lat: 34.256952, lng: -118.5905385, address: "20946 Devonshire Street, Chatsworth, CA 91311", url: "https://www.va.gov/find-locations/", note: "LA County qualifies for SB 79; check proximity to Metrolink Ventura County Line. [coords/address verified against VA Facilities API]" },
-  { name: "Sepulveda Vet Center", category: "Vet Center", county: "Los Angeles", sb79County: true, lat: 34.2298, lng: -118.4695, address: "16111 Plummer Street, North Hills, CA 91343", url: "https://www.va.gov/find-locations/", note: "Co-located with Sepulveda Ambulatory Care Center - same address. NOT FOUND in current VA Facilities API live data - may have closed, merged, or changed status; verify before relying on this." },
   { name: "West Los Angeles Vet Center (Culver City)", category: "Vet Center", county: "Los Angeles", sb79County: true, lat: 33.98604774, lng: -118.38480144, address: "5730 Uplander Way, Culver City, CA 90230-6615", url: "https://www.va.gov/find-locations/", note: "City-center estimate - exact street address not confirmed. [coords/address verified against VA Facilities API]" },
   { name: "Chula Vista Vet Center", category: "Vet Center", county: "San Diego", sb79County: true, lat: 32.65933895, lng: -117.0304825, address: "180 Otay Lakes Road, Bonita, CA 91902-2439", url: "https://www.va.gov/find-locations/", note: "San Diego County qualifies for SB 79. [coords/address verified against VA Facilities API]" },
   { name: "San Marcos Vet Center", category: "Vet Center", county: "San Diego", sb79County: true, lat: 33.14090659, lng: -117.1597907, address: "1 Civic Center Drive, San Marcos, CA 92069-2934", url: "https://www.va.gov/find-locations/", note: "San Diego County qualifies for SB 79 - near San Marcos Civic Center Sprinter station, worth checking distance. [coords/address verified against VA Facilities API]" },
@@ -1332,27 +1332,10 @@ plannedStations.forEach(p => {
 });
 
 // ============================================================
-// VETERAN SHELTER CAPACITY STANDARD (the actual siting formula, not a
-// hypothetical): by-right emergency shelter approval applies in any city
-// or county whose year-round interim shelter beds dedicated to veterans
-// (HUD's annual Housing Inventory Count) can accommodate fewer than 60%
-// of its average TOTAL homeless veteran point-in-time count (sheltered +
-// unsheltered) over the most recent 10 years. The 60% figure traces back
-// to federal Judge David O. Carter's homelessness settlements with Orange
-// County cities and the City of Los Angeles (LA Alliance for Human Rights
-// v. City of Los Angeles, 2022 Settlement Agreement; Voice of OC, Sept.
-// 2019) - but those settlements actually benchmarked against the
-// UNSHELTERED count alone. This project deliberately measures against the
-// TOTAL veteran homeless count instead, a stricter bar - see Map 1's
-// legend for the full reasoning, the gross-vs-net-bed-capacity caveat,
-// and the multi-county-CoC crosswalk. Beds are the current (2024) HIC
-// figure; the homeless count is a 10-year rolling average (2015-2024).
-//
 // SB 79 BY-RIGHT VETERAN SHELTER ZONE (this site's own siting-geometry
-// argument, layered on top of the formula above, not a separate legal
-// trigger): for a facility (a) in a county that FAILS the veteran 60%
-// test above, (b) inside an SB 79 urban transit county, AND (c) within
-// 0.5 miles of its nearest open-or-planned major transit stop, a 0.5-mile
+// argument, not settled law): for a facility (a) inside an SB 79 urban
+// transit county AND (b) within 0.5 miles of its nearest open-or-planned
+// major transit stop, a 0.5-mile
 // by-right radius covers that anchor stop PLUS the 3 or 5 adjacent stations
 // (user's choice) on that line in each direction - matching how a veteran
 // could actually travel from home station to this facility's doorstep
@@ -1382,7 +1365,7 @@ const byRightHalfMileLayer = L.layerGroup();
 const vetChoroplethLayer = L.layerGroup();
 
 const VERIFIED_BY_RIGHT_DATA = [
-  {"facility":"SF Vet Center","line":"Muni F Line (Market & Wharves streetcar)","anchor":"The Embarcadero & Green St","stations":[{"name":"Market St & Main St","lat":37.792984,"lng":-122.396627,"stops":5,"isAnchor":false},{"name":"Don Chee Way/Steuart St","lat":37.793918,"lng":-122.393438,"stops":4,"isAnchor":false},{"name":"The Embarcadero & Ferry Building","lat":37.79489,"lng":-122.393552,"stops":3,"isAnchor":false},{"name":"The Embarcadero & Washington St","lat":37.797085,"lng":-122.39567,"stops":2,"isAnchor":false},{"name":"The Embarcadero & Broadway","lat":37.799552,"lng":-122.397869,"stops":1,"isAnchor":false},{"name":"The Embarcadero & Green St","lat":37.801264,"lng":-122.399369,"stops":0,"isAnchor":true},{"name":"The Embarcadero & Greenwich St","lat":37.803263,"lng":-122.401113,"stops":1,"isAnchor":false},{"name":"Embarcadero & Sansome St","lat":37.805146,"lng":-122.403233,"stops":2,"isAnchor":false},{"name":"The Embarcadero & Bay St","lat":37.806945,"lng":-122.406278,"stops":3,"isAnchor":false},{"name":"The Embarcadero & Stockton St","lat":37.808351,"lng":-122.410287,"stops":4,"isAnchor":false},{"name":"Jefferson St & Powell St","lat":37.808594,"lng":-122.413357,"stops":5,"isAnchor":false}],"county":"San Francisco","anchorDist":0.151},
+  {"facility":"San Francisco Vet Center","line":"Muni F Line (Market & Wharves streetcar)","anchor":"The Embarcadero & Green St","stations":[{"name":"Market St & Main St","lat":37.792984,"lng":-122.396627,"stops":5,"isAnchor":false},{"name":"Don Chee Way/Steuart St","lat":37.793918,"lng":-122.393438,"stops":4,"isAnchor":false},{"name":"The Embarcadero & Ferry Building","lat":37.79489,"lng":-122.393552,"stops":3,"isAnchor":false},{"name":"The Embarcadero & Washington St","lat":37.797085,"lng":-122.39567,"stops":2,"isAnchor":false},{"name":"The Embarcadero & Broadway","lat":37.799552,"lng":-122.397869,"stops":1,"isAnchor":false},{"name":"The Embarcadero & Green St","lat":37.801264,"lng":-122.399369,"stops":0,"isAnchor":true},{"name":"The Embarcadero & Greenwich St","lat":37.803263,"lng":-122.401113,"stops":1,"isAnchor":false},{"name":"Embarcadero & Sansome St","lat":37.805146,"lng":-122.403233,"stops":2,"isAnchor":false},{"name":"The Embarcadero & Bay St","lat":37.806945,"lng":-122.406278,"stops":3,"isAnchor":false},{"name":"The Embarcadero & Stockton St","lat":37.808351,"lng":-122.410287,"stops":4,"isAnchor":false},{"name":"Jefferson St & Powell St","lat":37.808594,"lng":-122.413357,"stops":5,"isAnchor":false}],"county":"San Francisco","anchorDist":0.151},
   {"facility":"VA San Diego (Jennifer Moreno VAMC)","line":"MTS Blue Line","anchor":"VA Medical Center Station","stations":[{"name":"Old Town Station","lat":32.754908,"lng":-117.19948716,"stops":5,"isAnchor":false},{"name":"Tecolote Road Station","lat":32.76991399,"lng":-117.20506166,"stops":4,"isAnchor":false},{"name":"Clairemont Drive Station","lat":32.79006453,"lng":-117.20612915,"stops":3,"isAnchor":false},{"name":"Balboa Avenue Station","lat":32.80585769,"lng":-117.21406638,"stops":2,"isAnchor":false},{"name":"Nobel Drive Station","lat":32.86696566,"lng":-117.23038762,"stops":1,"isAnchor":false},{"name":"VA Medical Center Station","lat":32.87425324,"lng":-117.22981838,"stops":0,"isAnchor":true},{"name":"UCSD Central Campus Station","lat":32.87844073,"lng":-117.23177898,"stops":1,"isAnchor":false},{"name":"UCSD Health La Jolla Station","lat":32.88181636,"lng":-117.22349207,"stops":2,"isAnchor":false},{"name":"Executive Drive Station","lat":32.87413569,"lng":-117.21404976,"stops":3,"isAnchor":false},{"name":"UTC Station","lat":32.86920431,"lng":-117.21401071,"stops":4,"isAnchor":false}],"county":"San Diego","anchorDist":0.168},
   {"facility":"Los Angeles VA Clinic (Downtown)","line":"LA Metro A Line","anchor":"Little Tokyo / Arts District Station","stations":[{"name":"Grand / LATTC Station","lat":34.033155,"lng":-118.269333,"stops":5,"isAnchor":false},{"name":"Pico Station","lat":34.040735,"lng":-118.266118,"stops":4,"isAnchor":false},{"name":"7th Street / Metro Center Station - Metro A & E Lines","lat":34.04861,"lng":-118.258822,"stops":3,"isAnchor":false},{"name":"Grand Ave Arts / Bunker Hill Station","lat":34.05472448,"lng":-118.2515307,"stops":2,"isAnchor":false},{"name":"Historic Broadway Station","lat":34.05215607,"lng":-118.2463211,"stops":1,"isAnchor":false},{"name":"Little Tokyo / Arts District Station","lat":34.04884524,"lng":-118.2387567,"stops":0,"isAnchor":true},{"name":"Union Station - Metro A-Line","lat":34.056061,"lng":-118.234759,"stops":1,"isAnchor":false},{"name":"Chinatown Station","lat":34.063861,"lng":-118.23584,"stops":2,"isAnchor":false},{"name":"Lincoln Heights / Cypress Park Station","lat":34.080949,"lng":-118.220429,"stops":3,"isAnchor":false},{"name":"Heritage Square / Arroyo Station","lat":34.087227,"lng":-118.213213,"stops":4,"isAnchor":false},{"name":"Southwest Museum Station","lat":34.098243,"lng":-118.206712,"stops":5,"isAnchor":false}],"county":"Los Angeles","anchorDist":0.184},
   {"facility":"Los Angeles VA Clinic (Downtown)","line":"LA Metro E Line","anchor":"Little Tokyo / Arts District Station","stations":[{"name":"LATTC / Ortho Institute Station","lat":34.029112,"lng":-118.273603,"stops":5,"isAnchor":false},{"name":"Pico Station","lat":34.040735,"lng":-118.266118,"stops":4,"isAnchor":false},{"name":"7th Street / Metro Center Station - Metro A & E Lines","lat":34.04861,"lng":-118.258822,"stops":3,"isAnchor":false},{"name":"Grand Ave Arts / Bunker Hill Station","lat":34.05472448,"lng":-118.2515307,"stops":2,"isAnchor":false},{"name":"Historic Broadway Station","lat":34.05215607,"lng":-118.2463211,"stops":1,"isAnchor":false},{"name":"Little Tokyo / Arts District Station","lat":34.04884524,"lng":-118.2387567,"stops":0,"isAnchor":true},{"name":"Pico / Aliso Station","lat":34.047634,"lng":-118.22594,"stops":1,"isAnchor":false},{"name":"Mariachi Plaza / Boyle Heights Station","lat":34.047215,"lng":-118.219648,"stops":2,"isAnchor":false},{"name":"Soto Station","lat":34.043747,"lng":-118.210061,"stops":3,"isAnchor":false},{"name":"Indiana Station","lat":34.0343,"lng":-118.192182,"stops":4,"isAnchor":false},{"name":"Maravilla Station","lat":34.033319,"lng":-118.16814,"stops":5,"isAnchor":false}],"county":"Los Angeles","anchorDist":0.184},
@@ -1396,18 +1379,12 @@ const VERIFIED_BY_RIGHT_DATA = [
 ];
 
 let currentByRightStopCount = 3;
-let cachedCountyData = null;
 
 // Draws the by-right layer for the currently selected stop count (3 or 5).
-// Callable repeatedly - clears and redraws from the same verified dataset
-// each time the radio changes, so it never needs a second data fetch.
 function rebuildByRightLayer() {
-  if (!cachedCountyData) return;
   byRightHalfMileLayer.clearLayers();
   const drawnCoords = new Set();
   VERIFIED_BY_RIGHT_DATA.forEach(entry => {
-    const d = cachedCountyData[entry.county];
-    if (!d || d.vetMeets60Threshold) return; // county meets the veteran 60% standard - no by-right trigger here
     entry.stations.forEach(st => {
       if (st.stops > currentByRightStopCount) return;
       const key = st.lat.toFixed(5) + ',' + st.lng.toFixed(5);
@@ -1426,16 +1403,14 @@ function rebuildByRightLayer() {
           ? `Anchor stop for <strong>${entry.facility}</strong> - ${entry.anchorDist.toFixed(2)} mi away, on the ${entry.line}.`
           : `${st.stops} stop${st.stops === 1 ? '' : 's'} from <strong>${entry.anchor}</strong> on the ${entry.line}, the anchor stop for <strong>${entry.facility}</strong>.`}</div>
         ${isPlanned ? `<div class="popup-row" style="color:#a66a00;">Not yet open - see the Planned/under-construction layer for status.</div>` : ''}
-        <div class="popup-row" style="margin-top:4px; color:#444;"><strong>${entry.county}</strong> County fails the veteran 60% shelter-capacity standard (${d.vetPctCapacityVsNeed}% - see legend), which is what actually triggers by-right approval here. The transit-stop radius is this site's own argument about where that zone should extend, not settled law. Station location and line adjacency verified against official agency GTFS data (or, for planned stations, the station's own project documentation).</div>
+        <div class="popup-row" style="margin-top:4px; color:#444;">The transit-stop radius is this site's own argument about where the by-right zone should extend, not settled law. Station location and line adjacency verified against official agency GTFS data (or, for planned stations, the station's own project documentation).</div>
       `).addTo(byRightHalfMileLayer);
     });
   });
 }
+rebuildByRightLayer();
 
 fetch('county_data.json').then(r => r.json()).then(countyData => {
-  cachedCountyData = countyData;
-  rebuildByRightLayer();
-
   fetch('ca_counties.geojson').then(r => r.json()).then(counties => {
     const maxTotal = Math.max(...Object.values(countyData).map(c => c.avgVetTotal10yr || 0));
     function vetColor(v) {
@@ -1451,9 +1426,6 @@ fetch('county_data.json').then(r => r.json()).then(countyData => {
       onEachFeature: (feat, layer) => {
         const d = countyData[feat.properties.CountyName];
         if (!d) return;
-        const status = d.vetMeets60Threshold
-          ? '<span style="color:#1a7a2e; font-weight:600;">Meets the 60% standard</span>'
-          : '<span style="color:#a33; font-weight:600;">Below 60% - by-right approval applies</span>';
         layer.bindPopup(`
           <div class="popup-title">${feat.properties.CountyName} County - Veteran Homelessness</div>
           ${d.multiCountyCoC ? `<div class="popup-row" style="color:#a33;">Part of a multi-county CoC (${d.cocNames.join('; ')}) - figures are CoC-wide, shared with: ${d.sharedWithCounties.join(', ') || 'none'}.</div>` : ''}
@@ -1463,11 +1435,125 @@ fetch('county_data.json').then(r => r.json()).then(countyData => {
           <div class="popup-row" style="color:#777;">(for reference, average unsheltered veterans alone: ${d.avgVetUnsheltered10yr ?? '-'})</div>
           <div class="popup-row"><strong>Dedicated veteran shelter beds (HIC 2024):</strong> ${d.vetDedicatedBeds}</div>
           <div class="popup-row"><strong>Beds ÷ average total homeless veterans:</strong> ${d.vetPctCapacityVsNeed}%</div>
-          <div class="popup-row" style="margin-top:4px;">${status}</div>
         `);
       }
     }).addTo(vetChoroplethLayer);
   });
+});
+
+// ============================================================
+// STATE LEGISLATIVE DISTRICTS - 2021 Citizens Redistricting Commission
+// boundaries (in effect through the 2030 Census), members as sworn in
+// Dec. 7, 2026. Same boundary and member files as Map 1.
+// ============================================================
+const senateDistrictLayer = L.layerGroup();
+const assemblyDistrictLayer = L.layerGroup();
+const districtLayers = { Senate: {}, Assembly: {} };
+const DISTRICT_STYLE = {
+  Senate:   { color: '#222', weight: 2, fillOpacity: 0, dashArray: null },
+  Assembly: { color: '#0077aa', weight: 1.5, fillOpacity: 0, dashArray: '5,4' }
+};
+let highlightedDistrict = null;
+const byRightFacilityNames = new Set(VERIFIED_BY_RIGHT_DATA.map(e => e.facility));
+
+function pointInRing(lng, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInGeometry(lng, lat, geom) {
+  const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+  return polys.some(poly => pointInRing(lng, lat, poly[0]) && !poly.slice(1).some(hole => pointInRing(lng, lat, hole)));
+}
+
+function partyAbbrev(party) {
+  if (!party) return '';
+  if (party.startsWith('Dem')) return 'D';
+  if (party.startsWith('Rep')) return 'R';
+  return party;
+}
+
+function memberHtml(kind, m) {
+  if (!m) return '';
+  if (m.vacant) return '<div class="popup-row"><strong>Seat currently vacant.</strong></div>';
+  const title = kind === 'Senate' ? 'Senator' : 'Assemblymember';
+  return `
+    <div class="popup-row"><strong>${title} ${m.firstName} ${m.lastName}</strong> (${partyAbbrev(m.party)})</div>
+    <div class="popup-row">${m.phone ? m.phone + ' | ' : ''}<a class="popup-link" href="${m.website}" target="_blank" rel="noopener">${m.website}</a></div>
+  `;
+}
+
+function districtPopupHtml(kind, num, m, inside) {
+  const list = inside.length
+    ? inside.map(f => `<div class="popup-row">${f.name} <span style="color:#666;">(${f.category}${byRightFacilityNames.has(f.name) ? ', has a by-right zone' : ''})</span></div>`).join('')
+    : '<div class="popup-row" style="color:#666;">No VA facilities on this map fall inside this district.</div>';
+  return `
+    <div class="popup-title">State ${kind} District ${num}</div>
+    ${memberHtml(kind, m)}
+    <div class="popup-row" style="margin-top:6px;"><strong>VA facilities in this district (${inside.length}):</strong></div>
+    ${list}
+  `;
+}
+
+function buildDistrictLayer(kind, geo, members, target) {
+  L.geoJSON(geo, {
+    style: () => DISTRICT_STYLE[kind],
+    onEachFeature: (feat, layer) => {
+      const num = String(feat.properties.district);
+      const inside = facilities.filter(f => pointInGeometry(f.lng, f.lat, feat.geometry));
+      layer.bindPopup(districtPopupHtml(kind, num, members[num], inside), { maxWidth: 320 });
+      layer.bindTooltip(`${kind} District ${num}`, { sticky: true });
+      districtLayers[kind][num] = layer;
+    }
+  }).addTo(target);
+}
+
+function clearDistrictHighlight() {
+  if (!highlightedDistrict) return;
+  highlightedDistrict.layer.setStyle(DISTRICT_STYLE[highlightedDistrict.kind]);
+  highlightedDistrict = null;
+}
+
+function goToDistrict(kind, num) {
+  clearDistrictHighlight();
+  if (!num) return;
+  const layer = districtLayers[kind][num];
+  if (!layer) return;
+  const chk = document.getElementById(kind === 'Senate' ? 'chk-senate' : 'chk-assembly');
+  if (!chk.checked) { chk.checked = true; chk.dispatchEvent(new Event('change')); }
+  layer.setStyle({ weight: 4, fillColor: DISTRICT_STYLE[kind].color, fillOpacity: 0.08 });
+  layer.bringToFront();
+  highlightedDistrict = { kind, layer };
+  map.fitBounds(layer.getBounds(), { padding: [20, 20] });
+  layer.openPopup(layer.getBounds().getCenter());
+}
+
+function fillDistrictSelect(selectId, kind, members) {
+  const sel = document.getElementById(selectId);
+  Object.keys(districtLayers[kind]).sort((a, b) => a - b).forEach(num => {
+    const m = members[num];
+    const who = !m ? '' : m.vacant ? ' - vacant' : ` - ${m.lastName} (${partyAbbrev(m.party)})`;
+    const opt = document.createElement('option');
+    opt.value = num;
+    opt.textContent = `${kind === 'Senate' ? 'SD' : 'AD'} ${num}${who}`;
+    sel.appendChild(opt);
+  });
+}
+
+Promise.all([
+  fetch('ca_senate.geojson').then(r => r.json()),
+  fetch('ca_assembly.geojson').then(r => r.json()),
+  fetch('senate_members.json').then(r => r.json()),
+  fetch('assembly_members.json').then(r => r.json())
+]).then(([senateGeo, assemblyGeo, senateMembers, assemblyMembers]) => {
+  buildDistrictLayer('Senate', senateGeo, senateMembers, senateDistrictLayer);
+  buildDistrictLayer('Assembly', assemblyGeo, assemblyMembers, assemblyDistrictLayer);
+  fillDistrictSelect('sel-senate', 'Senate', senateMembers);
+  fillDistrictSelect('sel-assembly', 'Assembly', assemblyMembers);
 });
 
 // ============================================================
@@ -1529,6 +1615,16 @@ layerPanel.onAdd = function () {
         <label><input type="checkbox" id="chk-vetchoropleth"> Unsheltered veterans &amp; dedicated bed capacity</label>
       </div>
     </div>
+    <div class="lp-group">
+      <label class="lp-group-header">Legislative Districts</label>
+      <div class="lp-sub">
+        <label><input type="checkbox" id="chk-senate"> State Senate districts</label>
+        <select id="sel-senate"><option value="">Go to a Senate district...</option></select>
+        <label><input type="checkbox" id="chk-assembly"> State Assembly districts</label>
+        <select id="sel-assembly"><option value="">Go to an Assembly district...</option></select>
+        <div style="color:#666;">Members sworn in Dec. 7, 2026.</div>
+      </div>
+    </div>
   `;
   return div;
 };
@@ -1543,6 +1639,25 @@ wireCheckbox('chk-planned', plannedLayer, false);
 wireCheckbox('chk-radius-facility-h', halfMileLayer, false);
 wireCheckbox('chk-byright', byRightHalfMileLayer, false);
 wireCheckbox('chk-vetchoropleth', vetChoroplethLayer, false);
+wireCheckbox('chk-senate', senateDistrictLayer, false);
+wireCheckbox('chk-assembly', assemblyDistrictLayer, false);
+
+document.getElementById('sel-senate').addEventListener('change', e => {
+  document.getElementById('sel-assembly').value = '';
+  goToDistrict('Senate', e.target.value);
+});
+document.getElementById('sel-assembly').addEventListener('change', e => {
+  document.getElementById('sel-senate').value = '';
+  goToDistrict('Assembly', e.target.value);
+});
+['chk-senate', 'chk-assembly'].forEach(id => {
+  document.getElementById(id).addEventListener('change', e => {
+    if (e.target.checked) return;
+    const kind = id === 'chk-senate' ? 'Senate' : 'Assembly';
+    if (highlightedDistrict && highlightedDistrict.kind === kind) clearDistrictHighlight();
+    document.getElementById(id === 'chk-senate' ? 'sel-senate' : 'sel-assembly').value = '';
+  });
+});
 
 // Group master checkboxes toggle all children
 document.getElementById('grp-facilities').addEventListener('change', (e) => {
@@ -1610,8 +1725,12 @@ document.getElementById('reset-view-btn').addEventListener('click', () => {
     'chk-vamc': true, 'chk-cboc': false, 'chk-vetcenter': false,
     'chk-alltransit': false, 'chk-planned': false,
     'chk-radius-facility-h': false,
-    'chk-byright': false, 'chk-vetchoropleth': false
+    'chk-byright': false, 'chk-vetchoropleth': false,
+    'chk-senate': false, 'chk-assembly': false
   };
+  clearDistrictHighlight();
+  document.getElementById('sel-senate').value = '';
+  document.getElementById('sel-assembly').value = '';
   Object.entries(defaults).forEach(([id, val]) => {
     const el = document.getElementById(id);
     if (el.checked !== val) { el.checked = val; el.dispatchEvent(new Event('change')); }
@@ -1635,6 +1754,8 @@ legend.onAdd = function () {
     <div class="row"><span class="swatch" style="background:#b3282d; opacity:0.35; border:2px dashed rgba(0,0,0,0.55);"></span> Faded with a dashed border means the county is not an SB 79 urban transit county</div>
     <div class="row"><span class="ring" style="border-color:#1a7a2e; border-width:2px;"></span> By-right veteran shelter zone (0.5mi, anchor stop plus 3 or 5 stops each way)</div>
     <div class="row"><span class="swatch" style="border-radius:3px; background:rgb(190,65,85);"></span> County shaded by unsheltered veteran count</div>
+    <div class="row"><span class="ring" style="border-radius:0; border:2px solid #222;"></span> State Senate district</div>
+    <div class="row"><span class="ring" style="border-radius:0; border:2px dashed #0077aa;"></span> State Assembly district</div>
     <div class="row" style="margin-top:6px;"><a class="popup-link" href="homelessness-shelter-map.html">&rarr; Map 1: Homelessness &amp; Shelter Capacity by County/District</a></div>
     <span class="legend-toggle" id="legend-toggle">Show methodology &amp; findings ▸</span>
     <div class="note collapsed" id="legend-note">
@@ -1642,7 +1763,7 @@ legend.onAdd = function () {
       SB 79-relevant transit agencies (BART, Caltrain, LA Metro, San Diego Trolley, Coaster,
       Sprinter, Muni Metro, Sacramento RT, VTA, Metrolink, ACE, Capitol Corridor, and BRT
       candidates), this map only draws the stops that actually matter: those within 0.5 miles
-      of a veteran facility whose county fails the 60% standard below. Use the search box to
+      of a veteran facility, plus the stops near it on the same line. Use the search box to
       look up any facility or station by name directly.
       <br><br>
       <strong>Flagship planned-stop finding.</strong> LA Metro's D (Purple) Line extension
@@ -1667,31 +1788,11 @@ legend.onAdd = function () {
       API and each agency's own GIS data, but this is not a substitute for verifying any
       single point before relying on it for a filing.
       <br><br>
-      <strong>The veteran shelter capacity standard: the actual trigger.</strong> By-right
-      emergency shelter approval applies in any city or county whose year-round interim
-      shelter beds dedicated to veterans (HUD's annual Housing Inventory Count) can
-      accommodate fewer than 60% of its average TOTAL homeless veteran point-in-time count
-      (sheltered plus unsheltered) over the most recent 10 years (2015 to 2024). A CoC's
-      years with no unsheltered count conducted, most of California in January 2021 under a
-      COVID-era HUD waiver, are excluded from that average, since that also makes the year's
-      total figure sheltered-only and equally unusable. The 60% figure traces to federal
-      Judge David O. Carter's homelessness settlements with Orange County cities and the City
-      of Los Angeles (<em>LA Alliance for Human Rights v. City of Los Angeles</em>, 2022
-      Settlement Agreement; Voice of OC, Sept. 2019), though those settlements actually
-      benchmarked against the unsheltered count alone, not total homelessness. This project
-      deliberately uses the stricter total-population bar instead (see Map 1's legend for the
-      full reasoning). Also worth knowing: "beds" is gross HIC inventory, not beds net of
-      current occupancy. Most existing beds are already occupied by a county's own sheltered
-      population, so this likely overstates genuinely free capacity (again, see Map 1). This
-      is the real test driving both the veteran choropleth's status and which facilities get
-      a by-right zone below.
-      <br><br>
       <strong>By-right veteran shelter zone (transit layer).</strong> The green rings are
-      this site's own siting-geometry argument, layered on top of the standard above, not a
-      separate legal trigger. A facility only gets this layer if its county fails the
-      veteran 60% standard above, the facility sits in an SB 79 urban transit county, and
-      it's within 0.5 miles of a real, open-or-planned major transit stop. Where all three
-      hold, the by-right zone covers that anchor stop plus the adjacent stations on that line
+      this site's own siting-geometry argument, not settled law. A facility gets this layer
+      if it sits in an SB 79 urban transit county and is within 0.5 miles of a real,
+      open-or-planned major transit stop. Where both hold, the by-right zone covers that
+      anchor stop plus the adjacent stations on that line
       in each direction, a one-seat ride with no transfer. Use the 3 stops or 5 stops choice
       above the map to pick how far out that zone reaches. Nine facilities currently qualify:
       SF Vet Center, VA San Diego, the Downtown LA VA Clinic, SF Downtown VA Clinic, Rio VA
@@ -1714,7 +1815,17 @@ legend.onAdd = function () {
       <br><br>
       The veteran homelessness and bed-capacity choropleth uses the same HUD PIT (veteran
       subpopulation, 2015-2024 history) and HIC ("Dedicated Veteran Beds") data as Map 1.
-      See that map for the full CoC-to-county crosswalk and its caveats.
+      The 10-year average skips years when a CoC ran no unsheltered count (most of California
+      in January 2021, under a COVID-era HUD waiver). "Beds" is gross HIC inventory, not beds
+      net of current occupancy, so it likely overstates genuinely free capacity. See Map 1
+      for the full CoC-to-county crosswalk and its caveats.
+      <br><br>
+      <strong>Legislative districts.</strong> State Senate (40) and Assembly (80) boundaries
+      are the 2021 Citizens Redistricting Commission lines, in effect through the 2030 Census.
+      Members are the ones sworn in on Dec. 7, 2026, taken from the official senate.ca.gov and
+      assembly.ca.gov rosters on Dec. 11, 2026. Assembly District 32 was listed as vacant.
+      Pick a district from the list to zoom to it. Its popup names the member and lists every
+      VA facility on this map that falls inside it.
     </div>
   `;
   const toggle = div.querySelector('#legend-toggle');
